@@ -15,6 +15,7 @@ export const StickyNote: React.FC<StickyNoteProps> = ({ noteId }) => {
   const [showColorPicker, setShowColorPicker] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   console.log('[StickyNote] Rendering, noteId:', noteId, 'note:', note, 'isEditing:', isEditing);
 
@@ -61,9 +62,24 @@ export const StickyNote: React.FC<StickyNoteProps> = ({ noteId }) => {
     [noteId, note]
   );
 
+  const adjustTextareaHeight = useCallback((textarea: HTMLTextAreaElement | null) => {
+    if (textarea) {
+      textarea.style.height = 'auto';
+      textarea.style.height = `${textarea.scrollHeight}px`;
+    }
+  }, []);
+
+  // Adjust height when entering edit mode
+  useEffect(() => {
+    if (isEditing && textareaRef.current) {
+      adjustTextareaHeight(textareaRef.current);
+    }
+  }, [isEditing, adjustTextareaHeight]);
+
   const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const newContent = e.target.value;
     setContent(newContent);
+    adjustTextareaHeight(e.target);
 
     // Debounced save
     if (saveTimeoutRef.current) {
@@ -192,6 +208,7 @@ export const StickyNote: React.FC<StickyNoteProps> = ({ noteId }) => {
       <div className="sticky-note-content" onClick={() => setIsEditing(true)}>
         {isEditing ? (
           <textarea
+            ref={textareaRef}
             className="sticky-note-editor"
             value={content}
             onChange={handleContentChange}
